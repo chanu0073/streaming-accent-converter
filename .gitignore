@@ -1,0 +1,32 @@
+# Python bytecode and caching
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.pytest_cache/
+
+# Virtual Environments
+venv/
+env/
+*_env/
+
+# Datasets and Large Audio Files
+data/raw/
+data/processed/
+*.wav
+*.mp3
+*.flac
+
+# Deep Learning Framework Artifacts & Weights
+*.pt
+*.pth
+*.ckpt
+*.onnx
+*.weights
+outputs/
+lightning_logs/
+
+# System and IDE configuration
+.DS_Store
+.vscode/
+.idea/

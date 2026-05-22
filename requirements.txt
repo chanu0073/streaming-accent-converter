@@ -1,0 +1,21 @@
+# Foundational Core
+numpy>=1.24.0
+scipy>=1.10.0
+
+# Deep Learning Framework
+torch>=2.1.0
+torchaudio>=2.1.0
+transformers>=4.30.0
+
+# Audio Processing & Hardware Ingestion
+sounddevice>=0.4.6
+librosa>=0.10.0
+soundfile>=0.12.1
+
+# Production Edge Inference Optimization
+onnx>=1.14.0
+onnxruntime>=1.15.0
+
+# Project Utilities
+pyyaml>=6.0
+tqdm>=4.65.0
