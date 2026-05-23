@@ -9,6 +9,7 @@ __pycache__/
 venv/
 env/
 *_env/
+.venv/
 
 # Datasets and Large Audio Files
 data/raw/
