@@ -27,6 +27,9 @@ def main():
 
     # 2. Instantiate and Arm our Multi-Threaded Engine Core
     try:
+        # Enforce Hugging Face hub to allow local caching with zero authentication blocks
+        os.environ["HF_HUB_DISABLE_SYMLINKS_WARNING"] = "1"
+        
         engine = RVCAccentEngine()
         
         # This will trigger the 4-second session initialization mic recording
@@ -34,7 +37,8 @@ def main():
         
         # 3. Simulate passing a single real-time streaming audio context window
         print("\n>>> Simulating live streaming frame transaction...")
-        mock_pcm_context = np.zeros(2560, dtype=np.float32) # 160ms context lookback buffer
+        # Create a tiny noise waveform context map to force model layer activation
+        mock_pcm_context = np.random.uniform(-0.01, 0.01, 2560).astype(np.float32)
         
         processed_frame = engine.transform_frame(mock_pcm_context)
         

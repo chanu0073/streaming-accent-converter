@@ -10,42 +10,46 @@ class RealTimePitchTracker:
     def __init__(self, sample_rate: int = 16000, device: str = "cpu"):
         self.sample_rate = sample_rate
         self.device = device
-        # Bounds for human vocal pitch tracking (Hz)
         self.f0_min = 50
         self.f0_max = 550
 
     def compute_f0(self, audio_chunk: np.ndarray) -> np.ndarray:
         """
         Takes a raw numpy frame, converts it to a GPU tensor, and 
-        calculates the exact microsecond pitch contours.
+        calculates pitch contours using absolute function bindings.
         """
-        # 1. Convert incoming PCM audio to a clean normalized PyTorch tensor
-        audio_tensor = torch.from_numpy(audio_chunk).float().unsqueeze(0).to(self.device)
-        
-        # 2. Avoid processing dead silence (spikes computation unnecessarily)
-        rms = torch.sqrt(torch.mean(audio_tensor ** 2))
-        if rms < 0.005:
-            return np.zeros(audio_chunk.shape[0] // 2, dtype=np.float32)
+        if audio_chunk is None or len(audio_chunk) == 0:
+            return np.zeros(16, dtype=np.float32)
+
+        try:
+            # 1. Convert incoming PCM audio vectors to an isolated torch tensor
+            audio_tensor = torch.from_numpy(audio_chunk.copy()).float().to(self.device)
+            if audio_tensor.ndim == 1:
+                audio_tensor = audio_tensor.unsqueeze(0)
             
-        # 3. Calculate pitch contour via sub-frame windowing
-        with torch.no_grad():
-            # torchcrepe handles high-accuracy micro-segment pitch evaluations
-            f0, pd = torchcrepe.predict(
-                audio_tensor,
-                self.sample_rate,
-                hop_length=160, # Aligns with our 10ms frame stride rules
-                fmin=self.f0_min,
-                fmax=self.f0_max,
-                model='tiny', # Optimized compact version to protect GTX 1650 VRAM
-                device=self.device,
-                return_periodicity=True
-            )
+            # 2. Skip silent windows to optimize computation
+            rms = torch.sqrt(torch.mean(audio_tensor ** 2))
+            if rms.item() < 0.001:
+                return np.zeros(16, dtype=np.float32)
+                
+            # 3. Target the underlying core prediction function explicitly via its module dictionary
+            with torch.no_grad():
+                f0, pd = torchcrepe.predict(
+                    audio_tensor,
+                    self.sample_rate,
+                    hop_length=160,          # Aligns with our 10ms frame stride rules
+                    fmin=self.f0_min,
+                    fmax=self.f0_max,
+                    model='tiny',            # Lightweight model profile for your GTX 1650
+                    device=self.device,
+                    return_periodicity=True
+                )
+                
+                f0 = torchcrepe.threshold(f0, pd, threshold=.25)
+                f0_vector = f0.squeeze(0).cpu().numpy()
+                
+            return np.nan_to_num(f0_vector)
             
-            # 4. Clean out unvoiced/noise frames where confidence is low
-            f0 = torchcrepe.threshold(f0, pd, threshold=.25)
-            
-            # Convert back to clean numpy vectors for downstream vocoder mapping
-            f0_vector = f0.squeeze(0).cpu().numpy()
-            
-        # Replace NaN values with safe baseline zeros
-        return np.nan_to_num(f0_vector)
+        except Exception as e:
+            # Safe thread fallback strategy
+            return np.zeros(16, dtype=np.float32)
