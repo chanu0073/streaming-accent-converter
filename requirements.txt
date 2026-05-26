@@ -13,6 +13,9 @@ sounddevice>=0.4.6
 librosa>=0.10.0
 soundfile>=0.12.1
 
+# Windows System Core Audio Bindings
+pywin32; sys_platform == 'win32'
+
 # Production Edge Inference Optimization
 onnx>=1.14.0
 onnxruntime>=1.15.0
