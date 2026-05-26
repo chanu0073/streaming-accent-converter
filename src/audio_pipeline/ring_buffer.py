@@ -2,33 +2,28 @@ import numpy as np
 
 class AudioRingBuffer:
     """
-    A fixed-size circular/rolling buffer optimized for low-latency, 
-    real-time streaming audio context management.
+    Maintains a lock-free rolling history window of raw float32 audio vectors,
+    accepting small real-time blocks while outputting larger lookback windows.
     """
-    def __init__(self, block_size: int = 320, context_blocks: int = 8):
-        self.block_size = block_size
-        self.context_blocks = context_blocks
-        self.buffer_size = block_size * context_blocks
+    def __init__(self, total_capacity: int = 2560, input_block_size: int = 320):
+        self.total_capacity = total_capacity
+        self.input_block_size = input_block_size
         
-        # Pre-allocate contiguous memory for performance speed (prevents GC spikes)
-        self.buffer = np.zeros(self.buffer_size, dtype=np.float32)
+        # Initialize an isolated, zero-padded numpy stream memory array
+        self.buffer = np.zeros(self.total_capacity, dtype=np.float32)
 
     def enqueue(self, incoming_frame: np.ndarray) -> None:
-        """
-        Slides the history window backward and appends the latest 20ms frame 
-        to the tail end of the contiguous array.
-        """
-        assert incoming_frame.shape[0] == self.block_size, \
-            f"Frame size mismatch. Expected {self.block_size}, got {incoming_frame.shape[0]}"
+        """Slides the new micro-frame into memory, pushing the oldest samples out."""
+        # Fix the assertion check to track the true hardware block stream size (320)
+        assert incoming_frame.shape[0] == self.input_block_size, \
+            f"Frame size mismatch. Expected {self.input_block_size}, got {incoming_frame.shape[0]}"
+            
+        # Left-shift the memory window by 320 slots to drop historical audio
+        self.buffer = np.roll(self.buffer, -self.input_block_size)
         
-        # Efficient in-place rolling operation
-        self.buffer = np.roll(self.buffer, -self.block_size)
-        self.buffer[-self.block_size:] = incoming_frame
+        # Overwrite the newly cleared trailing slot with your active mic vector
+        self.buffer[-self.input_block_size:] = incoming_frame
 
-    def get_context(self) -> np.ndarray:
-        """Retrieves the full historical window for model inference context."""
+    def get_history(self) -> np.ndarray:
+        """Returns the full 2560-sample lookback matrix context array for the ML engine."""
         return self.buffer.copy()
-
-    def get_latest_frame(self) -> np.ndarray:
-        """Retrieves only the most recently appended 20ms window."""
-        return self.buffer[-self.block_size:].copy()
