@@ -14,13 +14,13 @@ env/
 # Datasets and Large Audio Files
 data/raw/
 data/processed/
-*.wav
+# *.wav
 *.mp3
 *.flac
 
 # Deep Learning Framework Artifacts & Weights
 *.pt
-*.pth
+# *.pth
 *.ckpt
 *.onnx
 *.weights
